@@ -653,7 +653,7 @@ private fun VoiceRoomPage(
         }
     }
 
-    DisposableEffect(room) {
+    DisposableEffect(roomInfo.id) {
         onDispose {
             scope.launch {
                 room?.disconnect()
