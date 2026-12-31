@@ -853,7 +853,7 @@ private suspend fun connectLiveKit(
     roomId: String
 ): Room {
     val response = functions.getHttpsCallable(VoiceConfig.TOKEN_FUNCTION)
-        .call(mapOf("roomId" to roomId)).await().data as? Map<*, *>
+        .call(mapOf("roomId" to roomId)).await().getData() as? Map<*, *>
         ?: throw IllegalStateException("Token service returned an invalid response.")
     val serverUrl = response["serverUrl"] as? String
         ?: throw IllegalStateException("Token service returned no server URL.")
