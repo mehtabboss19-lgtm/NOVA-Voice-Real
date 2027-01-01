@@ -1,8 +1,8 @@
 .gradle/
-**/build/
-local.properties
-.idea/
+/build/
+/app/build/
+/local.properties
+/google-services.json
+/.idea/
 *.iml
-captures/
-.externalNativeBuild/
-.cxx/
+.DS_Store

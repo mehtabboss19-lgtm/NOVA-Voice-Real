@@ -3,6 +3,7 @@ package com.nova.voice
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -98,76 +99,84 @@ private val managementRoles = listOf(
 )
 
 @Composable
-internal fun MainShell(
+internal fun FeaturePanel(
     userId: String,
     selectedTab: NovaTab,
     onTabSelected: (NovaTab) -> Unit,
-    onLogout: () -> Unit
+    onLogout: () -> Unit,
+    showHeader: Boolean = true
 ) {
     var page by remember { mutableStateOf(NovaPage.ROOT) }
-    var showSearch by remember { mutableStateOf(false) }
+    var activeTab by remember { mutableStateOf(selectedTab) }
     Column(Modifier.fillMaxSize()) {
-        Row(
-            Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (page != NovaPage.ROOT) {
-                TextButton(onClick = { page = NovaPage.ROOT }) { Text("‹", fontSize = 25.sp, color = WhiteSilver) }
-                Text(page.title, color = WhiteSilver, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
-            } else {
-                Text("NOVA", color = WhiteSilver, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.weight(1f))
-                TextButton(onClick = { page = NovaPage.SEARCH }) { Text("⌕", color = WhiteSilver, fontSize = 22.sp) }
-                TextButton(onClick = { page = NovaPage.NOTIFICATIONS }) { Text("♧", color = WhiteSilver, fontSize = 20.sp) }
-                TextButton(onClick = { page = NovaPage.RANKS }) { Text("★", color = WhiteSilver, fontSize = 18.sp) }
+        if (showHeader || page != NovaPage.ROOT) {
+            Row(
+                Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (page != NovaPage.ROOT) {
+                    TextButton(onClick = { page = NovaPage.ROOT }) { Text("‹", fontSize = 25.sp, color = WhiteSilver) }
+                    Text(page.title, color = WhiteSilver, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                } else {
+                    Text("NOVA", color = WhiteSilver, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick = { page = NovaPage.SEARCH }) { Text("⌕", color = WhiteSilver, fontSize = 22.sp) }
+                    TextButton(onClick = { page = NovaPage.NOTIFICATIONS }) { Text("♧", color = WhiteSilver, fontSize = 20.sp) }
+                    TextButton(onClick = { page = NovaPage.RANKS }) { Text("★", color = WhiteSilver, fontSize = 18.sp) }
+                }
             }
         }
-        Surface(Modifier.fillMaxWidth().height(1.dp), color = Purple) {}
-        when (page) {
-            NovaPage.ROOT -> when (selectedTab) {
-                NovaTab.HOME -> HomeScreen(onOpen = { page = it })
-                NovaTab.MOMENT -> MomentScreen(onOpen = { page = it })
-                NovaTab.MESSAGE -> MessageScreen()
-                NovaTab.MINE -> MineScreen(userId, onOpen = { page = it }, onLogout = onLogout)
+        if (showHeader || page != NovaPage.ROOT) Surface(Modifier.fillMaxWidth().height(1.dp), color = Purple) {}
+        Box(Modifier.weight(1f)) {
+            when (page) {
+                NovaPage.ROOT -> when (activeTab) {
+                    NovaTab.HOME -> HomeScreen(onOpen = { page = it })
+                    NovaTab.MOMENT -> MomentScreen(onOpen = { page = it })
+                    NovaTab.MESSAGE -> MessageScreen()
+                    NovaTab.MINE -> MineScreen(userId, onOpen = { page = it }, onLogout = onLogout)
+                }
+                NovaPage.CREATE_ROOM -> CreateRoomScreen(onOpenRoom = { page = NovaPage.VOICE_ROOM })
+                NovaPage.VOICE_ROOM -> VoiceRoomScreen(onOpenGifts = { page = NovaPage.GIFT_PANEL })
+                NovaPage.GIFT_PANEL -> GiftPanelScreen()
+                NovaPage.NEW_MOMENT -> NewMomentScreen()
+                NovaPage.WALLET -> WalletScreen(onOpen = { page = it })
+                NovaPage.RECHARGE -> RechargeScreen()
+                NovaPage.WITHDRAW -> WithdrawalScreen()
+                NovaPage.HISTORY -> SimpleFeatureScreen(
+                    title = "Wallet history",
+                    description = "Coin and Diamond transaction records will appear after the verified wallet service is connected.",
+                    items = listOf("Coin history", "Diamond history")
+                )
+                NovaPage.STORE -> StoreScreen()
+                NovaPage.BACKPACK -> SimpleFeatureScreen("Backpack", "Owned frames and profile effects appear here.", listOf("Frames", "Entry effects", "Chat bubbles", "VIP tags"))
+                NovaPage.VIP -> SimpleFeatureScreen("VIP", "Membership, expiry and benefits are loaded from the account service.", listOf("Membership status", "Benefits", "Renewal"))
+                NovaPage.FAMILY -> SimpleFeatureScreen("Family", "Family profile, members, invitations and family room.", listOf("My family", "Invitations", "Family room"))
+                NovaPage.TASKS -> SimpleFeatureScreen("Tasks", "Progress and rewards are provided by the service; no sample rewards are shown.", listOf("Daily tasks", "Progress", "Claimable rewards"))
+                NovaPage.LEVELS -> SimpleFeatureScreen("Level", "Sending, receiving and lucky-charm levels are tracked separately.", listOf("Sending level", "Receiving level", "Lucky charm level"))
+                NovaPage.RANKS -> RankScreen()
+                NovaPage.FOLLOWERS -> SimpleFeatureScreen("Followers", "Your follower list appears when the social service is connected.")
+                NovaPage.FOLLOWING -> SimpleFeatureScreen("Following", "Accounts you follow appear here.")
+                NovaPage.FRIENDS -> SimpleFeatureScreen("Friends", "Accepted friends appear here.")
+                NovaPage.PROFILE -> EditProfileScreen(userId)
+                NovaPage.SETTINGS -> SettingsScreen(onOpen = { page = it }, onLogout = onLogout)
+                NovaPage.NOTIFICATIONS -> NotificationSettingsScreen()
+                NovaPage.PRIVACY -> SimpleFeatureScreen("Privacy", "Control account visibility and message permissions.")
+                NovaPage.BLOCKED -> SimpleFeatureScreen("Blocked users", "Blocked accounts appear here.")
+                NovaPage.LANGUAGE -> LanguageScreen()
+                NovaPage.ABOUT -> SimpleFeatureScreen("About NOVA Voice", "Audio-first social app. Video calls and private calls are not part of NOVA Voice.", listOf("Version 0.1.0", "Privacy policy", "Terms of service"))
+                NovaPage.CENTER -> RolesScreen()
+                NovaPage.HOST_CENTER -> SimpleFeatureScreen("Host center", "Host profile, room, activity, earnings and targets.", listOf("Host profile", "My room", "Host activity", "Earning", "Target progress", "Agency details"))
+                NovaPage.AGENCY -> SimpleFeatureScreen("Agency", "Agency and host records are shown after role permissions are configured.")
+                NovaPage.ADMIN -> RolesScreen()
+                NovaPage.SEARCH -> SearchScreen()
+                NovaPage.ROOT -> Unit
             }
-            NovaPage.CREATE_ROOM -> CreateRoomScreen(onOpenRoom = { page = NovaPage.VOICE_ROOM })
-            NovaPage.VOICE_ROOM -> VoiceRoomScreen(onOpenGifts = { page = NovaPage.GIFT_PANEL })
-            NovaPage.GIFT_PANEL -> GiftPanelScreen()
-            NovaPage.NEW_MOMENT -> NewMomentScreen()
-            NovaPage.WALLET -> WalletScreen(onOpen = { page = it })
-            NovaPage.RECHARGE -> RechargeScreen()
-            NovaPage.WITHDRAW -> WithdrawalScreen()
-            NovaPage.HISTORY -> SimpleFeatureScreen(
-                title = "Wallet history",
-                description = "Coin and Diamond transaction records will appear after the verified wallet service is connected.",
-                items = listOf("Coin history", "Diamond history")
-            )
-            NovaPage.STORE -> StoreScreen()
-            NovaPage.BACKPACK -> SimpleFeatureScreen("Backpack", "Owned frames and profile effects appear here.", listOf("Frames", "Entry effects", "Chat bubbles", "VIP tags"))
-            NovaPage.VIP -> SimpleFeatureScreen("VIP", "Membership, expiry and benefits are loaded from the account service.", listOf("Membership status", "Benefits", "Renewal"))
-            NovaPage.FAMILY -> SimpleFeatureScreen("Family", "Family profile, members, invitations and family room.", listOf("My family", "Invitations", "Family room"))
-            NovaPage.TASKS -> SimpleFeatureScreen("Tasks", "Progress and rewards are provided by the service; no sample rewards are shown.", listOf("Daily tasks", "Progress", "Claimable rewards"))
-            NovaPage.LEVELS -> SimpleFeatureScreen("Level", "Sending, receiving and lucky-charm levels are tracked separately.", listOf("Sending level", "Receiving level", "Lucky charm level"))
-            NovaPage.RANKS -> RankScreen()
-            NovaPage.FOLLOWERS -> SimpleFeatureScreen("Followers", "Your follower list appears when the social service is connected.")
-            NovaPage.FOLLOWING -> SimpleFeatureScreen("Following", "Accounts you follow appear here.")
-            NovaPage.FRIENDS -> SimpleFeatureScreen("Friends", "Accepted friends appear here.")
-            NovaPage.PROFILE -> EditProfileScreen(userId)
-            NovaPage.SETTINGS -> SettingsScreen(onOpen = { page = it }, onLogout = onLogout)
-            NovaPage.NOTIFICATIONS -> NotificationSettingsScreen()
-            NovaPage.PRIVACY -> SimpleFeatureScreen("Privacy", "Control account visibility and message permissions.")
-            NovaPage.BLOCKED -> SimpleFeatureScreen("Blocked users", "Blocked accounts appear here.")
-            NovaPage.LANGUAGE -> LanguageScreen()
-            NovaPage.ABOUT -> SimpleFeatureScreen("About NOVA Voice", "Audio-first social app. Video calls and private calls are not part of NOVA Voice.", listOf("Version 0.1.0", "Privacy policy", "Terms of service"))
-            NovaPage.CENTER -> RolesScreen()
-            NovaPage.HOST_CENTER -> SimpleFeatureScreen("Host center", "Host profile, room, activity, earnings and targets.", listOf("Host profile", "My room", "Host activity", "Earning", "Target progress", "Agency details"))
-            NovaPage.AGENCY -> SimpleFeatureScreen("Agency", "Agency and host records are shown after role permissions are configured.")
-            NovaPage.ADMIN -> RolesScreen()
-            NovaPage.SEARCH -> SearchScreen()
-            NovaPage.ROOT -> Unit
         }
         if (page == NovaPage.ROOT) {
-            BottomBar(selectedTab, onTabSelected)
+            BottomBar(activeTab) {
+                activeTab = it
+                onTabSelected(it)
+            }
         }
     }
 }
@@ -297,7 +306,12 @@ private fun GiftPanelScreen() {
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         HorizontalChoices(listOf("Gifts", "Lucky", "Relationship", "Family"), tab) { tab = it; selected = null }
         if (tab == "Gifts") HorizontalChoices(listOf("Hot", "Recent", "Event", "Premium", "Custom"), category) { category = it }
-        Text(if (tab == "Lucky") "Lucky pool share: 10% · receiver share: 50%" else "Receiver share: 60%", color = SoftSilver, fontSize = 12.sp)
+        Text(
+            if (tab == "Lucky") "Lucky pool share: ${NovaEconomyConfig.LUCKY_GIFT_POOL_PERCENT}% · receiver share: ${NovaEconomyConfig.LUCKY_GIFT_RECEIVER_PERCENT}%"
+            else "Receiver share: ${NovaEconomyConfig.NORMAL_GIFT_RECEIVER_PERCENT}% · platform: ${NovaEconomyConfig.NORMAL_GIFT_PLATFORM_PERCENT}%",
+            color = SoftSilver,
+            fontSize = 12.sp
+        )
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(gifts.chunked(4)) { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -446,12 +460,12 @@ private fun WalletScreen(onOpen: (NovaPage) -> Unit) {
                 Text("—", color = RedDiamond, fontSize = 24.sp, fontWeight = FontWeight.Bold)
             }
         }
-        InfoCard("Fixed conversion lock: 10 Diamond = 1 Coin; 150,000 Diamond = 1 USD. Recharge credit and wallet balances are server-managed.")
+        InfoCard("Fixed conversion lock: ${NovaEconomyConfig.DIAMOND_PER_COIN} Diamond = 1 Coin; ${NovaEconomyConfig.DIAMONDS_PER_USD} Diamond = 1 USD. Recharge credit and wallet balances are server-managed.")
         NovaEconomyConfig.regionalRates.forEach { (country, rate) -> Text("$country  ·  $rate", color = SoftSilver, fontSize = 13.sp) }
         PrimaryAction("Buy Coin / Recharge") { onOpen(NovaPage.RECHARGE) }
         SecondaryAction("Withdraw Diamond") { onOpen(NovaPage.WITHDRAW) }
         SecondaryAction("Transaction history") { onOpen(NovaPage.HISTORY) }
-        InfoCard("No bank transfers. Withdrawal minimum: 500,000 Diamond. Coin and Diamond do not expire.")
+        InfoCard("No bank transfers. Withdrawal minimum: ${NovaEconomyConfig.MINIMUM_WITHDRAWAL_DIAMONDS} Diamond. Coin and Diamond do not expire.")
     }
 }
 
@@ -614,7 +628,7 @@ private fun SimpleFeatureScreen(title: String, description: String, items: List<
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(title, color = WhiteSilver, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
         Text(description, color = SoftSilver, fontSize = 14.sp)
-        items.forEach { item -> MenuCard(item, Modifier.fillMaxWidth()) {} }
+        items.forEach { item -> InfoCard(item) }
     }
 }
 

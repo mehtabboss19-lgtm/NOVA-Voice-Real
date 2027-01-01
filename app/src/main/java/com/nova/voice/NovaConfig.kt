@@ -1,11 +1,5 @@
 package com.nova.voice
 
-internal object VoiceConfig {
-    const val PROVIDER = "LiveKit"
-    const val SERVER_URL = "REPLACE_WITH_LIVEKIT_SERVER_URL"
-    const val TOKEN_ENDPOINT = "REPLACE_WITH_SECURE_TOKEN_ENDPOINT"
-}
-
 internal object NovaEconomyConfig {
     const val DIAMONDS_PER_RECHARGE_COIN = 100
     const val DIAMOND_PER_COIN = 10

@@ -1,27 +1,46 @@
 # NOVA Voice
 
-NOVA Voice is a new Android project (`com.nova.voice`) built with Kotlin and Jetpack Compose. It now includes account entry, a dark design system, Home/Moment/Message/Mine navigation, room creation and room-layout screens, gift catalog, wallet/recharge/withdrawal views, profile and social sections, store/family/task/rank views, settings and role-panel layouts. Features that require a connected service deliberately show empty or setup states; no fake users, rooms, balances, posts or messages are seeded.
+Fresh Android app (`com.nova.voice`) using Kotlin, Jetpack Compose, Firebase and LiveKit. No legacy PANDE/NOVA source, seeded users, rooms, posts, messages, coins or gifts are included.
 
-## Build a debug APK
+## Implemented
 
-The GitHub Actions workflow builds `assembleDebug` on pushes to `main`, pull requests and manual dispatch. Its downloadable artifact is named **NOVA-Voice-New**. The checked-in `app/google-services.json` is only a build placeholder; it cannot connect to Firebase. A build artifact does not imply live backend credentials or deployed services.
+- Firebase email/password registration and login, password reset, guest sign-in, persistent Firebase UID, editable profile and zero-start Coin/Diamond balances.
+- Firestore room list/search, public room creation, 5/10/15/20/25/30 seat layouts, real-time seat occupancy and room text chat.
+- LiveKit microphone publishing through the Firebase callable `getLiveKitToken`; server tokens grant microphone publishing only to seated users.
+- Photo/caption Moment uploads to Firebase Storage, real-time feed, transactional like/unlike, and direct one-to-one text chats.
+- Firebase Functions source, Firestore and Storage rules, and GitHub Actions debug APK build with artifact `NOVA-Voice-Real`.
 
-For a local build, install JDK 17 and Android SDK platform/build tools 35, then run `gradle assembleDebug` with Gradle 8.9 or use Android Studio.
+The app prompts for Firebase setup if `google-services.json` is absent. A generated APK without a real config is only buildable, not connected to a Firebase project.
 
 ## Firebase setup (Roman Urdu)
 
-1. Firebase Console (`console.firebase.google.com`) par apna naya project banayein.
-2. Android app add karein aur package name bilkul `com.nova.voice` rakhein.
-3. Firebase se asli `google-services.json` download karke `app/google-services.json` ko replace karein. Placeholder file se app Firebase se connect nahi hogi. Asli config ko public repo me commit na karein; file ko base64 encode karke repository secret `GOOGLE_SERVICES_JSON_BASE64` set karein, jise Actions build me safely write karta hai.
-4. Authentication > Sign-in method me **Email/Password** enable karein. Is build me login email se hota hai; phone-based login aur har mobile par account limit abhi implemented nahi hain.
-5. Firestore Database create karein, phir Firebase Console ke Rules tab me repository ki `firestore.rules` policy publish karein. Yeh policy sirf signed-in user ko apna profile banane aur parhne deti hai. Profile update/delete aur doosre tamam collections band hain.
-6. Firebase Storage aur Cloud Messaging is build me abhi wired nahi hain; sirf unhein enable karna kaafi nahi hoga. Photo upload, push notifications aur room/chat/social data ke liye implementation aur alag least-privilege rules zaroori hain.
-7. Emulator/test account par registration, login aur password reset test karein. Public launch se pehle privacy policy, terms, support process, moderation, account deletion aur production security review tayyar karein.
+1. Firebase Console par naya project banayein. Android app add karte waqt package name bilkul `com.nova.voice` rakhein.
+2. `google-services.json` download karke `app/` folder mein rakhein. Isay public repository mein commit na karein; `.gitignore` is file ko ignore karta hai.
+3. Authentication → Sign-in method mein **Email/Password** aur **Anonymous** enable karein.
+4. Firestore Database banayein. Firebase CLI se project select karein (`firebase use --add`), phir repository root se `firebase deploy --only firestore:rules,storage` chalayein.
+5. Firebase Console mein Storage bucket create/enable karein. Profile aur Moment images isi Storage rules se protected hain.
+6. Firebase Console mein Cloud Functions enable karein. `cd functions && npm install` ke baad LiveKit credentials ko Secret Manager mein set karein:
 
-## Voice provider configuration
+   ```sh
+   firebase functions:secrets:set LIVEKIT_URL
+   firebase functions:secrets:set LIVEKIT_API_KEY
+   firebase functions:secrets:set LIVEKIT_API_SECRET
+   ```
 
-`NovaConfig.kt` me LiveKit endpoint placeholders rakhe gaye hain. Actual LiveKit/ZEGOCLOUD connection, room tokens, microphone permissions and audio transport implement nahi hue. Provider secrets ko repository ya APK me na rakhein; provider credentials secure backend/token service se dein.
+   API secret sirf Functions Secret Manager mein rahe; Android app ya repository mein kabhi na rakhein.
+7. Repository root se `firebase deploy --only functions` chalayein. `getLiveKitToken` authenticated, short-lived room token deta hai.
+8. Apne Firebase project ke `google-services.json` ke saath APK rebuild/reinstall karein; JSON add karne ke baad pehle se bana APK automatically configure nahi hota.
 
-## Scope and launch status
+## Build
 
-The profile identifier is a stable derivation of the Firebase Auth UID. Economy rates and gift prices are centralized in `NovaConfig.kt`; the app does not execute money/coin/diamond transactions offline. There is no live room/media transport, photo upload, persistent Moment/chat/social feed, payment verification, withdrawal processing, remote notification delivery, role assignment/permission enforcement, audit log backend or app-store release pipeline. Those need Firebase rules/functions, Storage/FCM setup and a trusted server. The PDF/video audit assets were not present in this repository, so no external-app audit of NEXi, OneR, EParty, Nady or Masa has been performed.
+GitHub Actions workflow `.github/workflows/build-apk.yml` har push, pull request aur manual run par debug APK artifact `NOVA-Voice-Real` publish karta hai. Local build ke liye Android SDK, JDK 17 aur Gradle 8.9 chahiye:
+
+```sh
+gradle :app:assembleDebug
+```
+
+## Remaining before launch
+
+This is not yet a complete A-to-Z product. Private-room password verification, Coin/Diamond purchases/transfers and splits, screenshot duplicate prevention and recharge approvals, withdrawal processing, payment-provider integrations, FCM delivery, Moments comments/share/save/gifts, voice notes, moderation/reporting, full profile and account settings, VIP/store/backpack/family/tasks/ranks, staff panels and permission hierarchy, and immutable audit records remain unimplemented. Wallet balances are server-owned and rules prohibit client writes. These financial and authorization features require audited server-side implementation before use.
+
+The requested exchange values and gift catalog are documented in `NovaConfig.kt` but are not yet wired into wallet transactions. No PDF/video audit assets were available in the repository; the external apps NEXi, OneR, EParty, Nady and Masa have not been independently audited here.
