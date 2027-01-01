@@ -101,13 +101,6 @@ private val WhiteSilver = Color(0xFFE7E5ED)
 private val SoftSilver = Color(0xFFA6A3AF)
 private val RedDiamond = Color(0xFFFF5364)
 
-private val managementRoles = listOf(
-    "Owner", "Asia Regional Manager", "Country Manager", "Assistant Manager",
-    "Super Admin", "Admin", "BD Leader", "BD", "Agency Owner", "Host",
-    "CS Leader", "CS", "Merchant Head", "Coin Seller", "Accounts", "HR",
-    "Security", "IT"
-)
-
 @Composable
 internal fun FeaturePanel(
     userId: String,
@@ -467,7 +460,7 @@ private fun GiftPanelScreen() {
         HorizontalChoices(listOf("Gifts", "Lucky", "Relationship", "Family"), tab) { tab = it; selected = null }
         if (tab == "Gifts") HorizontalChoices(listOf("Hot", "Recent", "Event", "Premium", "Custom"), category) { category = it }
         Text(
-            if (tab == "Lucky") "Lucky pool share: ${NovaEconomyConfig.LUCKY_GIFT_POOL_PERCENT}% · receiver share: ${NovaEconomyConfig.LUCKY_GIFT_RECEIVER_PERCENT}%"
+            if (tab == "Lucky") "Lucky gift · receiver ${NovaEconomyConfig.LUCKY_GIFT_RECEIVER_PERCENT}% · platform ${NovaEconomyConfig.LUCKY_GIFT_PLATFORM_PERCENT}% · sender ${NovaEconomyConfig.LUCKY_GIFT_SENDER_PERCENT}%"
             else "Receiver share: ${NovaEconomyConfig.NORMAL_GIFT_RECEIVER_PERCENT}% · platform: ${NovaEconomyConfig.NORMAL_GIFT_PLATFORM_PERCENT}%",
             color = SoftSilver,
             fontSize = 12.sp
@@ -487,6 +480,7 @@ private fun GiftPanelScreen() {
                                 Text(name, color = WhiteSilver, fontSize = 12.sp, textAlign = TextAlign.Center)
                                 Text(if (price == 0) "By relationship" else "$price Coin", color = SoftSilver, fontSize = 11.sp)
                             }
+                            InfoCard("20,000 Coin gift example: normal → receiver 60,000 Diamond; lucky → receiver 50,000 Diamond + sender 2,000 Coin. Platform 40% split: Owner 16%, management 10%, server 8%, extra 6%.")
                         }
                     }
                     if (row.size == 1) Spacer(Modifier.weight(1f))
@@ -611,6 +605,8 @@ private fun CountCard(label: String, onOpen: (NovaPage) -> Unit, page: NovaPage,
 
 @Composable
 private fun WalletScreen(onOpen: (NovaPage) -> Unit) {
+    var country by remember { mutableStateOf(NovaEconomyConfig.countries.first().country) }
+    val selectedCountry = NovaEconomyConfig.countries.first { it.country == country }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Surface(Modifier.fillMaxWidth(), color = Panel, shape = RoundedCornerShape(16.dp)) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -620,8 +616,10 @@ private fun WalletScreen(onOpen: (NovaPage) -> Unit) {
                 Text("—", color = RedDiamond, fontSize = 24.sp, fontWeight = FontWeight.Bold)
             }
         }
-        InfoCard("Fixed conversion lock: ${NovaEconomyConfig.DIAMOND_PER_COIN} Diamond = 1 Coin; ${NovaEconomyConfig.DIAMONDS_PER_USD} Diamond = 1 USD. Recharge credit and wallet balances are server-managed.")
-        NovaEconomyConfig.regionalRates.forEach { (country, rate) -> Text("$country  ·  $rate", color = SoftSilver, fontSize = 13.sp) }
+        InfoCard("Locked conversion: 200 Coin = 1,000 Diamond; 20,000 Coin = 100,000 Diamond = $1. Coin/Diamond do not expire. Balances are server-managed.")
+        HorizontalChoices(NovaEconomyConfig.countries.map { it.country }, country) { country = it }
+        InfoCard("${selectedCountry.country}: 1 USD = ${selectedCountry.localPerUsd} ${selectedCountry.currency}. Retail: ${selectedCountry.retailPriceFor20kCoin} ${selectedCountry.currency} for 20,000 Coin. Seller buy: ${selectedCountry.sellerPriceFor19kCoin} ${selectedCountry.currency} for 19,000 Coin.")
+        InfoCard("Host first target: 120,000 Diamond = $1.20 = ${selectedCountry.firstTargetSalary}. Withdrawal threshold: 500,000 Diamond = $5 = ${selectedCountry.withdrawalSalary}.")
         PrimaryAction("Buy Coin / Recharge") { onOpen(NovaPage.RECHARGE) }
         SecondaryAction("Withdraw Diamond") { onOpen(NovaPage.WITHDRAW) }
         SecondaryAction("Transaction history") { onOpen(NovaPage.HISTORY) }
@@ -631,22 +629,17 @@ private fun WalletScreen(onOpen: (NovaPage) -> Unit) {
 
 @Composable
 private fun RechargeScreen() {
-    var region by remember { mutableStateOf("Pakistan") }
+    var region by remember { mutableStateOf(NovaEconomyConfig.countries.first().country) }
     var reference by remember { mutableStateOf("") }
+    val country = NovaEconomyConfig.countries.first { it.country == region }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Select region", color = SoftSilver)
-        HorizontalChoices(NovaEconomyConfig.regionalRates.map { it.first }, region) { region = it }
+        HorizontalChoices(NovaEconomyConfig.countries.map { it.country }, region) { region = it }
         Text("Payment methods", color = WhiteSilver, fontWeight = FontWeight.SemiBold)
-        NovaEconomyConfig.rechargePackages.forEach { (localAmount, coinAmount) ->
-            Text("$localAmount local currency  →  $coinAmount Coin", color = SoftSilver, fontSize = 13.sp)
-        }
-        val methods = when (region) {
-            "Pakistan" -> "Easypaisa · JazzCash"
-            "India" -> "UPI · PhonePe · Google Pay · Paytm"
-            "Bangladesh" -> "bKash · Nagad · Rocket"
-            else -> "eSewa · Khalti · IME Pay"
-        }
-        InfoCard("$methods. Payment provider and Coin Seller review must be configured before accepting payment.")
+        InfoCard("${country.paymentMethods.joinToString(" · ")}. Bank payments are not supported.")
+        InfoCard("Retail package: ${country.retailPriceFor20kCoin} ${country.currency} → 20,000 Coin → 100,000 Diamond.")
+        InfoCard("Coin Seller company price: ${country.sellerPriceFor19kCoin} ${country.currency} → 19,000 Coin for $1 USD.")
+        InfoCard("First target ${NovaEconomyConfig.FIRST_HOST_TARGET_DIAMONDS} Diamond → ${country.firstTargetSalary}; withdrawal ${NovaEconomyConfig.MINIMUM_WITHDRAWAL_DIAMONDS} Diamond → ${country.withdrawalSalary}.")
         NovaInput("Payment reference", reference, { reference = it }, singleLine = true)
         EmptyCard("Payment screenshot", "Secure upload is unavailable until Firebase Storage is configured.")
         InfoCard("A screenshot must be verified only once. The server must reject duplicate screenshots and credit Coin exactly once.")
@@ -662,7 +655,7 @@ private fun WithdrawalScreen() {
     var accountName by remember { mutableStateOf("") }
     var accountNumber by remember { mutableStateOf("") }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        InfoCard("Minimum withdrawal: 500,000 Diamond. Payment is limited to supported local wallets; bank transfer is not supported.")
+        InfoCard("Minimum withdrawal: ${NovaEconomyConfig.MINIMUM_WITHDRAWAL_DIAMONDS} Diamond. 15-day host period; target requires ${NovaEconomyConfig.HOST_MINIMUM_LIVE_DAYS} live days and ${NovaEconomyConfig.HOST_MINIMUM_LIVE_HOURS} total live hours. Payment is through supported local wallets only; no bank transfer.")
         NovaInput("Amount in Diamond", amount, { amount = it }, singleLine = true)
         NovaInput("Account holder name", accountName, { accountName = it }, singleLine = true)
         NovaInput("Wallet account / mobile number", accountNumber, { accountNumber = it }, singleLine = true)
@@ -760,13 +753,17 @@ private fun LanguageScreen() {
 @Composable
 private fun RolesScreen() {
     Column(Modifier.fillMaxSize().padding(16.dp)) {
-        InfoCard("Only users with a server-assigned role should see management tools. Role assignment and team/country permissions are not available offline.")
+        InfoCard("Management hierarchy preview only. Roles and authority must come from verified server claims; the client cannot grant roles.")
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(managementRoles) { role ->
+            items(NovaManagementConfig.roles) { role ->
                 Surface(Modifier.fillMaxWidth(), color = Panel, shape = RoundedCornerShape(10.dp)) {
                     Row(Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(role, color = WhiteSilver, modifier = Modifier.weight(1f))
-                        Text("Unassigned", color = SoftSilver, fontSize = 12.sp)
+                        Text(
+                            NovaManagementConfig.parentByRole[role]?.let { "Reports to $it" } ?: "Top role",
+                            color = SoftSilver,
+                            fontSize = 11.sp
+                        )
                     }
                 }
             }

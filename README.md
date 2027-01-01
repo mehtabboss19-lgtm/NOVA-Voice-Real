@@ -10,7 +10,7 @@ Fresh Android app (`com.nova.voice`) using Kotlin, Jetpack Compose, Firebase and
 - Photo/caption Moment uploads to Firebase Storage, real-time feed, transactional like/unlike, and direct one-to-one text chats.
 - Firebase Functions source, Firestore and Storage rules, and GitHub Actions debug APK build with artifact `NOVA-Voice-Real`.
 
-The app prompts for Firebase setup if `google-services.json` is absent. The owner account display is Dak Moon (`mehtabboss19@gmail.com`), but an email address is not a password, does not create an account, and does not grant Owner permissions. Use Firebase password reset for an existing account. Owner role must be assigned by a trusted backend only after verifying control of the mailbox; do not grant it from an editable profile field. Login currently supports Firebase email/password and guest sign-in only; Google, phone/SMS, Facebook and Apple providers need separate Firebase/provider-console configuration and client implementations.
+The app prompts for Firebase setup if `google-services.json` is absent. The owner account display is Dark Moon (`mehtabboss19@gmail.com`), but an email address is not a password, does not create an account, and does not grant Owner permissions. Use Firebase password reset for an existing account. Owner role must be assigned by a trusted backend only after verifying control of the mailbox; do not grant it from an editable profile field. Login currently supports Firebase email/password and guest sign-in only; Google, phone/SMS, Facebook and Apple providers need separate Firebase/provider-console configuration and client implementations.
 
 ## Firebase setup (Roman Urdu)
 
