@@ -161,6 +161,7 @@ private sealed interface Destination {
 private fun NovaApp() {
     val context = LocalContext.current
     var firebaseReady by remember { mutableStateOf(FirebaseApp.getApps(context).isNotEmpty()) }
+    var previewMode by remember { mutableStateOf(false) }
     MaterialTheme(
         colorScheme = darkColorScheme(
             primary = Violet,
@@ -173,10 +174,18 @@ private fun NovaApp() {
         )
     ) {
         Surface(Modifier.fillMaxSize(), color = Ink) {
-            if (firebaseReady) {
+            if (previewMode) {
+                FeaturePanel(
+                    userId = "",
+                    selectedTab = NovaTab.HOME,
+                    onTabSelected = {},
+                    onLogout = { previewMode = false },
+                    previewAudit = true
+                )
+            } else if (firebaseReady) {
                 ConnectedNovaApp()
             } else {
-                FirebaseSetupScreen()
+                FirebaseSetupScreen(onPreviewLogin = { previewMode = true })
             }
         }
     }
@@ -339,7 +348,7 @@ private fun DocumentSnapshot.toProfile(uid: String) = Profile(
 )
 
 @Composable
-private fun FirebaseSetupScreen() {
+private fun FirebaseSetupScreen(onPreviewLogin: () -> Unit) {
     Column(
         Modifier.fillMaxSize().padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -347,12 +356,21 @@ private fun FirebaseSetupScreen() {
     ) {
         NovaMark(120)
         Spacer(Modifier.height(20.dp))
-        Text("Firebase setup required", color = Silver, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Text("NOVA Voice", color = Silver, fontSize = 24.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(12.dp))
         Text(
-            "Login needs your real Firebase project. Add its google-services.json to app/ and rebuild. The owner email is not a password or a Firebase account; no credentials are embedded in this APK.",
+            "Real login is not configured in this build. You can enter the local audit preview without creating an account.",
             color = SoftSilver,
             textAlign = TextAlign.Center
+        )
+        Spacer(Modifier.height(20.dp))
+        PrimaryButton("Preview Login", onClick = onPreviewLogin)
+        Spacer(Modifier.height(12.dp))
+        Text(
+            "Preview only: no Firebase account, server, voice, or payments. Nothing is saved.",
+            color = SoftSilver,
+            textAlign = TextAlign.Center,
+            fontSize = 12.sp
         )
     }
 }

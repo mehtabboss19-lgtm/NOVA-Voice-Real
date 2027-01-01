@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -52,6 +53,14 @@ internal enum class NovaTab(val title: String) {
 
 internal enum class NovaPage(val title: String) {
     ROOT(""),
+    AUDIT_MAP("Audit map"),
+    COMPLETE_PROFILE("Complete profile"),
+    POPULAR("Popular"),
+    FAVORITES("Favorite"),
+    EXPLORE("Explore"),
+    EVENTS("Events"),
+    ROOM_SETTINGS("Room settings"),
+    NOT_IMPLEMENTED("Not implemented"),
     CREATE_ROOM("Create room"),
     VOICE_ROOM("Voice room"),
     GIFT_PANEL("Gifts"),
@@ -105,10 +114,13 @@ internal fun FeaturePanel(
     selectedTab: NovaTab,
     onTabSelected: (NovaTab) -> Unit,
     onLogout: () -> Unit,
-    showHeader: Boolean = true
+    showHeader: Boolean = true,
+    previewAudit: Boolean = false
 ) {
     var page by remember { mutableStateOf(NovaPage.ROOT) }
     var activeTab by remember { mutableStateOf(selectedTab) }
+    var roomSeatCount by remember { mutableStateOf(10) }
+    var unavailableFeature by remember { mutableStateOf("") }
     Column(Modifier.fillMaxSize()) {
         if (showHeader || page != NovaPage.ROOT) {
             Row(
@@ -119,25 +131,53 @@ internal fun FeaturePanel(
                     TextButton(onClick = { page = NovaPage.ROOT }) { Text("‹", fontSize = 25.sp, color = WhiteSilver) }
                     Text(page.title, color = WhiteSilver, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
                 } else {
-                    Text("NOVA", color = WhiteSilver, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text(if (previewAudit) "AUDIT PREVIEW" else "NOVA", color = WhiteSilver, fontSize = if (previewAudit) 15.sp else 20.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.weight(1f))
-                    TextButton(onClick = { page = NovaPage.SEARCH }) { Text("⌕", color = WhiteSilver, fontSize = 22.sp) }
-                    TextButton(onClick = { page = NovaPage.NOTIFICATIONS }) { Text("♧", color = WhiteSilver, fontSize = 20.sp) }
-                    TextButton(onClick = { page = NovaPage.RANKS }) { Text("★", color = WhiteSilver, fontSize = 18.sp) }
+                    if (previewAudit) {
+                        TextButton(onClick = { page = NovaPage.AUDIT_MAP }) { Text("Audit map", color = Purple) }
+                        TextButton(onClick = onLogout) { Text("Exit", color = RedDiamond) }
+                    } else {
+                        TextButton(onClick = { page = NovaPage.SEARCH }) { Text("⌕", color = WhiteSilver, fontSize = 22.sp) }
+                        TextButton(onClick = { page = NovaPage.NOTIFICATIONS }) { Text("♧", color = WhiteSilver, fontSize = 20.sp) }
+                        TextButton(onClick = { page = NovaPage.RANKS }) { Text("★", color = WhiteSilver, fontSize = 18.sp) }
+                    }
                 }
             }
         }
         if (showHeader || page != NovaPage.ROOT) Surface(Modifier.fillMaxWidth().height(1.dp), color = Purple) {}
+        if (previewAudit && page == NovaPage.ROOT) {
+            InfoCard("LOCAL PREVIEW · no account, backend calls, microphone, payments, or saved data")
+        }
         Box(Modifier.weight(1f)) {
             when (page) {
                 NovaPage.ROOT -> when (activeTab) {
-                    NovaTab.HOME -> HomeScreen(onOpen = { page = it })
+                    NovaTab.HOME -> HomeScreen(onOpen = { page = it }, previewAudit = previewAudit)
                     NovaTab.MOMENT -> MomentScreen(onOpen = { page = it })
                     NovaTab.MESSAGE -> MessageScreen()
-                    NovaTab.MINE -> MineScreen(userId, onOpen = { page = it }, onLogout = onLogout)
+                    NovaTab.MINE -> MineScreen(userId, onOpen = { page = it }, onLogout = onLogout, previewAudit = previewAudit)
                 }
-                NovaPage.CREATE_ROOM -> CreateRoomScreen(onOpenRoom = { page = NovaPage.VOICE_ROOM })
-                NovaPage.VOICE_ROOM -> VoiceRoomScreen(onOpenGifts = { page = NovaPage.GIFT_PANEL })
+                NovaPage.AUDIT_MAP -> AuditMapScreen(
+                    onOpen = { page = it },
+                    onOpenRoom = { seats -> roomSeatCount = seats; page = NovaPage.VOICE_ROOM },
+                    onOpenTab = { tab -> activeTab = tab; page = NovaPage.ROOT },
+                    onMissing = { feature -> unavailableFeature = feature; page = NovaPage.NOT_IMPLEMENTED }
+                )
+                NovaPage.COMPLETE_PROFILE -> CompleteProfilePreview(onDone = { page = NovaPage.ROOT })
+                NovaPage.POPULAR -> PreviewSection("Popular", "Popular room feed", "No room data in local preview.")
+                NovaPage.FAVORITES -> PreviewSection("Favorite", "Favorite rooms", "Favorite rooms are not implemented.")
+                NovaPage.EXPLORE -> PreviewSection("Explore", "Explore categories", "Explore feed is not implemented.")
+                NovaPage.EVENTS -> PreviewSection("Events", "Events", "Events are not implemented.")
+                NovaPage.ROOM_SETTINGS -> PreviewSection("Room settings", "Room moderation controls", "Room settings and admin permissions are not implemented.")
+                NovaPage.NOT_IMPLEMENTED -> PreviewSection(unavailableFeature, "Not implemented", "This screen/action is not built yet. No data was changed.")
+                NovaPage.CREATE_ROOM -> CreateRoomScreen(
+                    previewAudit = previewAudit,
+                    onOpenRoom = { seats -> roomSeatCount = seats; page = NovaPage.VOICE_ROOM }
+                )
+                NovaPage.VOICE_ROOM -> VoiceRoomScreen(
+                    seatCount = roomSeatCount,
+                    onOpenGifts = { page = NovaPage.GIFT_PANEL },
+                    onOpenSettings = { page = NovaPage.ROOM_SETTINGS }
+                )
                 NovaPage.GIFT_PANEL -> GiftPanelScreen()
                 NovaPage.MOMENTS -> MomentScreen(onOpen = { page = it })
                 NovaPage.NEW_MOMENT -> NewMomentScreen()
@@ -203,8 +243,116 @@ private fun BottomBar(selected: NovaTab, onSelect: (NovaTab) -> Unit) {
     }
 }
 
+private data class PreviewRoute(
+    val title: String,
+    val status: String,
+    val page: NovaPage? = null,
+    val tab: NovaTab? = null
+)
+
 @Composable
-private fun HomeScreen(onOpen: (NovaPage) -> Unit) {
+private fun AuditMapScreen(
+    onOpen: (NovaPage) -> Unit,
+    onOpenRoom: (Int) -> Unit,
+    onOpenTab: (NovaTab) -> Unit,
+    onMissing: (String) -> Unit
+) {
+    val routes = listOf(
+        PreviewRoute("Complete Profile", "Form preview", NovaPage.COMPLETE_PROFILE),
+        PreviewRoute("Home · Hot", "Empty state", tab = NovaTab.HOME),
+        PreviewRoute("Popular", "Not implemented", NovaPage.POPULAR),
+        PreviewRoute("Favorite", "Not implemented", NovaPage.FAVORITES),
+        PreviewRoute("Explore", "Not implemented", NovaPage.EXPLORE),
+        PreviewRoute("Events", "Not implemented", NovaPage.EVENTS),
+        PreviewRoute("Search", "Input preview", NovaPage.SEARCH),
+        PreviewRoute("Create Room", "Form preview", NovaPage.CREATE_ROOM),
+        PreviewRoute("Voice Room · 5 seats", "Layout preview"),
+        PreviewRoute("Voice Room · 25 seats", "Layout preview"),
+        PreviewRoute("Voice Room · 30 seats", "Layout preview"),
+        PreviewRoute("Room Settings", "Not implemented", NovaPage.ROOM_SETTINGS),
+        PreviewRoute("Gift Catalog", "Catalog preview", NovaPage.GIFT_PANEL),
+        PreviewRoute("Moment Feed", "Empty state", tab = NovaTab.MOMENT),
+        PreviewRoute("Create Photo Moment", "Not implemented", NovaPage.NEW_MOMENT),
+        PreviewRoute("Moment comments / share / save / gift", "Not implemented"),
+        PreviewRoute("Messages · Chats / Room / System / Requests", "Empty state", tab = NovaTab.MESSAGE),
+        PreviewRoute("Mine", "Profile and settings", tab = NovaTab.MINE),
+        PreviewRoute("Voice note / unread / friend requests", "Not implemented"),
+        PreviewRoute("Mine · Profile", "Profile preview", NovaPage.PROFILE),
+        PreviewRoute("Wallet / Recharge / Withdrawal / History", "Service required", NovaPage.WALLET),
+        PreviewRoute("Store / Backpack / VIP / Family / Tasks / Level / Rank", "Layouts only", NovaPage.STORE),
+        PreviewRoute("Settings / Notifications / Privacy / Language", "Local controls", NovaPage.SETTINGS),
+        PreviewRoute("18-role Management Center", "Not implemented", NovaPage.CENTER),
+        PreviewRoute("Owner / Agency / Host panels and audit logs", "Not implemented")
+    )
+    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+        InfoCard("Audit index · screens marked Not implemented are explicitly unavailable. Preview changes are never saved.")
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(routes) { route ->
+                Surface(
+                    Modifier.fillMaxWidth().clickable {
+                        when {
+                            route.title.contains("5 seats") -> onOpenRoom(5)
+                            route.title.contains("25 seats") -> onOpenRoom(25)
+                            route.title.contains("30 seats") -> onOpenRoom(30)
+                            route.tab != null -> onOpenTab(route.tab)
+                            route.page != null -> onOpen(route.page)
+                            else -> onMissing(route.title)
+                        }
+                    },
+                    color = Panel,
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(route.title, color = WhiteSilver, modifier = Modifier.weight(1f), fontSize = 13.sp)
+                        Text(route.status, color = if (route.status == "Not implemented") RedDiamond else SoftSilver, fontSize = 10.sp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CompleteProfilePreview(onDone: () -> Unit) {
+    var name by remember { mutableStateOf("") }
+    var gender by remember { mutableStateOf("Not specified") }
+    var country by remember { mutableStateOf("Pakistan") }
+    var language by remember { mutableStateOf("Urdu") }
+    var birthday by remember { mutableStateOf("") }
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        InfoCard("Complete Profile · local preview only. Photo upload, age verification and Save are not connected.")
+        Surface(Modifier.size(96.dp), color = Panel, shape = CircleShape, border = BorderStroke(2.dp, Purple)) {
+            Box(contentAlignment = Alignment.Center) { Text("＋", color = Purple, fontSize = 28.sp) }
+        }
+        NovaInput("Name", name, { name = it }, singleLine = true)
+        Text("Gender", color = SoftSilver)
+        HorizontalChoices(listOf("Woman", "Man", "Other"), gender) { gender = it }
+        Text("Country", color = SoftSilver)
+        HorizontalChoices(listOf("Pakistan", "India", "Bangladesh", "Nepal", "Other"), country) { country = it }
+        Text("Language", color = SoftSilver)
+        HorizontalChoices(listOf("Urdu", "English", "Hindi", "Bangla", "Nepali"), language) { language = it }
+        NovaInput("Birthday (18+ check not performed)", birthday, { birthday = it }, singleLine = true)
+        PrimaryAction("Done · return to Home", onDone)
+    }
+}
+
+@Composable
+private fun PreviewSection(title: String, heading: String, detail: String) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text(heading, color = WhiteSilver, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+        InfoCard("$title · $detail")
+        EmptyCard("No preview data", "This audit preview has no sample or fake records.")
+    }
+}
+
+@Composable
+private fun HomeScreen(onOpen: (NovaPage) -> Unit, previewAudit: Boolean) {
     var category by remember { mutableStateOf("Hot") }
     var query by remember { mutableStateOf("") }
     Column(Modifier.fillMaxSize()) {
@@ -219,7 +367,15 @@ private fun HomeScreen(onOpen: (NovaPage) -> Unit) {
             Surface(Modifier.fillMaxWidth(), color = Panel, shape = RoundedCornerShape(12.dp)) {
                 Text("Announcements appear here when published by NOVA.", color = Purple, modifier = Modifier.padding(12.dp), fontSize = 13.sp)
             }
-            HorizontalChoices(listOf("Hot", "Events", "Game", "Family", "Friend"), category) { category = it }
+            HorizontalChoices(listOf("Hot", "Popular", "Favorite", "Explore", "Events", "Game", "Family", "Friend"), category) {
+                category = it
+                when (it) {
+                    "Popular" -> onOpen(NovaPage.POPULAR)
+                    "Favorite" -> onOpen(NovaPage.FAVORITES)
+                    "Explore" -> onOpen(NovaPage.EXPLORE)
+                    "Events" -> onOpen(NovaPage.EVENTS)
+                }
+            }
             Text("Rooms", color = WhiteSilver, fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
             EmptyCard("No rooms available", "Rooms created by members will appear here.")
             Spacer(Modifier.height(64.dp))
@@ -236,7 +392,7 @@ private fun HomeScreen(onOpen: (NovaPage) -> Unit) {
 }
 
 @Composable
-private fun CreateRoomScreen(onOpenRoom: () -> Unit) {
+private fun CreateRoomScreen(previewAudit: Boolean, onOpenRoom: (Int) -> Unit) {
     var name by remember { mutableStateOf("") }
     var topic by remember { mutableStateOf("") }
     var category by remember { mutableStateOf("Family") }
@@ -256,23 +412,22 @@ private fun CreateRoomScreen(onOpenRoom: () -> Unit) {
             Switch(checked = isPrivate, onCheckedChange = { isPrivate = it })
         }
         if (isPrivate) NovaInput("Room password", password, { password = it }, singleLine = true)
-        InfoCard("Room publishing needs Firebase rules and a server-issued permanent room ID. This form does not create a fake room.")
-        InfoCard("Creating a room requires the connected account service; this form is not submitted or saved offline.")
-        OutlinedButton(onClick = onOpenRoom, modifier = Modifier.fillMaxWidth().height(50.dp)) {
-            Text("Preview room layout (offline)", color = Purple)
+        InfoCard("Room publishing and permanent Room ID require a server. This preview does not create a room.")
+        OutlinedButton(onClick = { onOpenRoom(seatCount.toIntOrNull() ?: 10) }, modifier = Modifier.fillMaxWidth().height(50.dp)) {
+            Text(if (previewAudit) "Preview ${seatCount}-seat layout" else "Preview layout only", color = Purple)
         }
     }
 }
 
 @Composable
-private fun VoiceRoomScreen(onOpenGifts: () -> Unit) {
+private fun VoiceRoomScreen(seatCount: Int, onOpenGifts: () -> Unit, onOpenSettings: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        InfoCard("Voice transport is not configured. This is not a live room; no microphone is opened.")
+        InfoCard("PREVIEW LAYOUT · no live room, microphone, server ID, or participants.")
         Text("Room ID is assigned by the connected room service.", color = SoftSilver)
         Text("Owner", color = WhiteSilver, fontWeight = FontWeight.SemiBold)
         SeatCard("Owner seat")
         Text("Seats", color = WhiteSilver, fontWeight = FontWeight.SemiBold)
-        (1..10).chunked(2).forEach { row ->
+        (2..seatCount.coerceIn(5, 30)).toList().chunked(3).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEach { SeatCard("Seat $it", Modifier.weight(1f)) }
             }
@@ -280,6 +435,9 @@ private fun VoiceRoomScreen(onOpenGifts: () -> Unit) {
         InfoCard("Members, room chat, speaking state and admin controls load from the room service.")
         OutlinedButton(onClick = onOpenGifts, modifier = Modifier.fillMaxWidth().height(52.dp)) {
             Text("Gift catalog", color = Purple)
+        }
+        OutlinedButton(onClick = onOpenSettings, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+            Text("Room settings (not implemented)", color = Purple)
         }
     }
 }
@@ -384,15 +542,15 @@ private fun MessageScreen() {
 }
 
 @Composable
-private fun MineScreen(userId: String, onOpen: (NovaPage) -> Unit, onLogout: () -> Unit) {
-    val id = "NOVA${userId.uppercase()}"
+private fun MineScreen(userId: String, onOpen: (NovaPage) -> Unit, onLogout: () -> Unit, previewAudit: Boolean) {
+    val id = if (previewAudit) "Preview only · no account" else "NOVA${userId.uppercase()}"
     val clipboard = LocalClipboardManager.current
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Surface(Modifier.fillMaxWidth().clickable { onOpen(NovaPage.PROFILE) }, color = Panel, shape = RoundedCornerShape(16.dp)) {
             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Surface(Modifier.size(64.dp), color = Ink, shape = CircleShape, border = BorderStroke(2.dp, Purple)) {}
                 Column(Modifier.padding(start = 12.dp).weight(1f)) {
-                    Text("NOVA member", color = WhiteSilver, fontWeight = FontWeight.SemiBold)
+                    Text(if (previewAudit) "Local audit preview" else "NOVA member", color = WhiteSilver, fontWeight = FontWeight.SemiBold)
                     Text(id, color = SoftSilver, fontSize = 12.sp)
                     Text("Level —  ·  VIP —", color = Purple, fontSize = 12.sp)
                 }
@@ -641,7 +799,7 @@ private fun HorizontalChoices(
     modifier: Modifier = Modifier,
     onSelect: (String) -> Unit
 ) {
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+    Row(modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
         choices.forEach { choice ->
             FilterChip(
                 selected = choice == selected,
