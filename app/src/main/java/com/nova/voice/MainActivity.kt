@@ -245,7 +245,12 @@ private fun ConnectedNovaApp() {
                             try {
                                 val user = auth.createUserWithEmailAndPassword(email.trim(), password).await().user
                                     ?: throw IllegalStateException("Account creation returned no user.")
-                                createProfile(db, user, name)
+                                val profileName = if (user.email.equals(NovaOwnerConfig.EMAIL, ignoreCase = true)) {
+                                    NovaOwnerConfig.DISPLAY_NAME
+                                } else {
+                                    name
+                                }
+                                createProfile(db, user, profileName)
                             } catch (e: Exception) {
                                 error = e.localizedMessage ?: "Account creation failed."
                             } finally {
@@ -345,7 +350,7 @@ private fun FirebaseSetupScreen() {
         Text("Firebase setup required", color = Silver, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(12.dp))
         Text(
-            "Add your Firebase project's google-services.json to the app/ folder, rebuild and reinstall NOVA Voice. No placeholder credentials are embedded in this APK.",
+            "Login needs your real Firebase project. Add its google-services.json to app/ and rebuild. The owner email is not a password or a Firebase account; no credentials are embedded in this APK.",
             color = SoftSilver,
             textAlign = TextAlign.Center
         )
@@ -364,7 +369,7 @@ private fun AuthScreen(
 ) {
     var createMode by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
-    var email by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf(NovaOwnerConfig.EMAIL) }
     var password by remember { mutableStateOf("") }
     Column(
         Modifier.fillMaxSize().padding(horizontal = 24.dp),
@@ -374,6 +379,7 @@ private fun AuthScreen(
         NovaMark(120)
         Spacer(Modifier.height(14.dp))
         Text("NOVA Voice", color = Silver, fontWeight = FontWeight.Bold, fontSize = 24.sp)
+        Text("Owner account: ${NovaOwnerConfig.DISPLAY_NAME}", color = SoftSilver, fontSize = 12.sp)
         Spacer(Modifier.height(24.dp))
         if (createMode) {
             NovaField(name, { name = it }, "Name")
@@ -398,6 +404,13 @@ private fun AuthScreen(
         }
         Spacer(Modifier.height(8.dp))
         TextButton(onClick = onGuest) { Text("Continue as Guest", color = Silver) }
+        Text(
+            "Account owner: ${NovaOwnerConfig.DISPLAY_NAME} · ${NovaOwnerConfig.EMAIL}. Owner permissions must be assigned securely by the backend.",
+            color = SoftSilver,
+            fontSize = 11.sp,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 8.dp)
+        )
         if (busy) CircularProgressIndicator(color = Violet, modifier = Modifier.padding(8.dp).size(24.dp))
         error?.let { Text(it, color = Red, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp)) }
     }
@@ -1440,6 +1453,7 @@ private fun NovaField(
     keyboardType: KeyboardType = KeyboardType.Text,
     secret: Boolean = false
 ) {
+    var showSecret by remember(label) { mutableStateOf(false) }
     OutlinedTextField(
         value,
         onValueChange,
@@ -1447,7 +1461,16 @@ private fun NovaField(
         placeholder = { Text(label, color = SoftSilver) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-        visualTransformation = if (secret) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None
+        visualTransformation = if (secret && !showSecret) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
+        trailingIcon = if (secret) {
+            {
+                TextButton(onClick = { showSecret = !showSecret }) {
+                    Text(if (showSecret) "Hide" else "Show", color = Violet)
+                }
+            }
+        } else {
+            null
+        }
     )
 }
 

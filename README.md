@@ -10,13 +10,13 @@ Fresh Android app (`com.nova.voice`) using Kotlin, Jetpack Compose, Firebase and
 - Photo/caption Moment uploads to Firebase Storage, real-time feed, transactional like/unlike, and direct one-to-one text chats.
 - Firebase Functions source, Firestore and Storage rules, and GitHub Actions debug APK build with artifact `NOVA-Voice-Real`.
 
-The app prompts for Firebase setup if `google-services.json` is absent. A generated APK without a real config is only buildable, not connected to a Firebase project.
+The app prompts for Firebase setup if `google-services.json` is absent. The owner account display is Dak Moon (`mehtabboss19@gmail.com`), but an email address is not a password, does not create an account, and does not grant Owner permissions. Use Firebase password reset for an existing account. Owner role must be assigned by a trusted backend only after verifying control of the mailbox; do not grant it from an editable profile field. Login currently supports Firebase email/password and guest sign-in only; Google, phone/SMS, Facebook and Apple providers need separate Firebase/provider-console configuration and client implementations.
 
 ## Firebase setup (Roman Urdu)
 
-1. Firebase Console par naya project banayein. Android app add karte waqt package name bilkul `com.nova.voice` rakhein.
+1. Firebase Console par apna project banayein. Android app add karte waqt package name bilkul `com.nova.voice` rakhein.
 2. `google-services.json` download karke `app/` folder mein rakhein. Isay public repository mein commit na karein; `.gitignore` is file ko ignore karta hai.
-3. Authentication → Sign-in method mein **Email/Password** aur **Anonymous** enable karein.
+3. Authentication → Sign-in method mein **Email/Password** aur **Anonymous** enable karein. Google, Phone, Facebook aur Apple providers ko Firebase console aur unke apne OAuth credentials ke saath alag configure karna hoga; app filhaal email/password aur guest login support karta hai.
 4. Firestore Database banayein. Firebase CLI se project select karein (`firebase use --add`), phir repository root se `firebase deploy --only firestore:rules,storage` chalayein.
 5. Firebase Console mein Storage bucket create/enable karein. Profile aur Moment images isi Storage rules se protected hain.
 6. Firebase Console mein Cloud Functions enable karein. `cd functions && npm install` ke baad LiveKit credentials ko Secret Manager mein set karein:

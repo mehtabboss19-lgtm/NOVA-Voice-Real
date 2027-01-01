@@ -1,5 +1,10 @@
 package com.nova.voice
 
+internal object NovaOwnerConfig {
+    const val EMAIL = "mehtabboss19@gmail.com"
+    const val DISPLAY_NAME = "Dak Moon"
+}
+
 internal object NovaEconomyConfig {
     const val DIAMOND_PER_COIN = 10
     const val DIAMONDS_PER_USD = 150_000
