@@ -55,6 +55,7 @@ internal enum class NovaPage(val title: String) {
     CREATE_ROOM("Create room"),
     VOICE_ROOM("Voice room"),
     GIFT_PANEL("Gifts"),
+    MOMENTS("Moment"),
     NEW_MOMENT("Create photo post"),
     WALLET("Wallet"),
     RECHARGE("Recharge"),
@@ -138,6 +139,7 @@ internal fun FeaturePanel(
                 NovaPage.CREATE_ROOM -> CreateRoomScreen(onOpenRoom = { page = NovaPage.VOICE_ROOM })
                 NovaPage.VOICE_ROOM -> VoiceRoomScreen(onOpenGifts = { page = NovaPage.GIFT_PANEL })
                 NovaPage.GIFT_PANEL -> GiftPanelScreen()
+                NovaPage.MOMENTS -> MomentScreen(onOpen = { page = it })
                 NovaPage.NEW_MOMENT -> NewMomentScreen()
                 NovaPage.WALLET -> WalletScreen(onOpen = { page = it })
                 NovaPage.RECHARGE -> RechargeScreen()
@@ -422,7 +424,7 @@ private fun MineScreen(userId: String, onOpen: (NovaPage) -> Unit, onLogout: () 
         val entries = listOf(
             "Store" to NovaPage.STORE, "Backpack" to NovaPage.BACKPACK,
             "My room" to NovaPage.CREATE_ROOM, "Family" to NovaPage.FAMILY,
-            "Tasks" to NovaPage.TASKS, "Saved posts" to NovaPage.MOMENT,
+            "Tasks" to NovaPage.TASKS, "Saved posts" to NovaPage.MOMENTS,
             "Level" to NovaPage.LEVELS, "Rank" to NovaPage.RANKS,
             "VIP" to NovaPage.VIP, "Settings" to NovaPage.SETTINGS
         )
