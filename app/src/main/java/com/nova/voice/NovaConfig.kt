@@ -1,7 +1,6 @@
 package com.nova.voice
 
 internal object NovaEconomyConfig {
-    const val DIAMONDS_PER_RECHARGE_COIN = 100
     const val DIAMOND_PER_COIN = 10
     const val DIAMONDS_PER_USD = 150_000
     const val MINIMUM_WITHDRAWAL_DIAMONDS = 500_000
